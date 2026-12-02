@@ -1,0 +1,164 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model comment_likes {
+  user_id    Int
+  comment_id Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  comments   comments @relation(fields: [comment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users    @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@id([user_id, comment_id])
+  @@index([comment_id])
+}
+
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model comments {
+  id            Int             @id @default(autoincrement())
+  content       String
+  post_id       Int
+  user_id       Int
+  created_at    DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime        @default(now()) @db.Timestamptz(6)
+  comment_likes comment_likes[]
+  posts         posts           @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users           @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([post_id, created_at])
+  @@index([user_id])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model conversation_members {
+  conversation_id Int
+  user_id         Int
+  joined_at       DateTime      @default(now()) @db.Timestamptz(6)
+  conversations   conversations @relation(fields: [conversation_id], references: [id], onUpdate: NoAction)
+  users           users         @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+  messages        messages[]
+
+  @@id([conversation_id, user_id])
+  @@index([user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model conversations {
+  id                                     Int                    @id @default(autoincrement())
+  user_one_id                            Int
+  user_two_id                            Int
+  created_at                             DateTime               @default(now()) @db.Timestamptz(6)
+  conversation_members                   conversation_members[]
+  users_conversations_user_one_idTousers users                  @relation("conversations_user_one_idTousers", fields: [user_one_id], references: [id], onUpdate: NoAction)
+  users_conversations_user_two_idTousers users                  @relation("conversations_user_two_idTousers", fields: [user_two_id], references: [id], onUpdate: NoAction)
+
+  @@unique([user_one_id, user_two_id], map: "conversations_user_one_id_user_two_id_idx")
+  @@index([user_two_id])
+}
+
+model educations {
+  id                     Int                      @id @default(autoincrement())
+  name                   String                   @unique @db.VarChar(150)
+  institution_educations institution_educations[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model institution_educations {
+  id             Int          @id @default(autoincrement())
+  institution_id Int
+  education_id   Int
+  educations     educations   @relation(fields: [education_id], references: [id], onUpdate: NoAction)
+  institutions   institutions @relation(fields: [institution_id], references: [id], onUpdate: NoAction)
+  posts          posts[]
+  users          users[]
+
+  @@unique([institution_id, education_id], map: "institution_educations_institution_id_education_id_idx")
+  @@index([education_id])
+}
+
+model institutions {
+  id                     Int                      @id @default(autoincrement())
+  name                   String                   @unique @db.VarChar(150)
+  institution_educations institution_educations[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model messages {
+  id                   Int                  @id @default(autoincrement())
+  conversation_id      Int
+  sender_id            Int
+  content              String
+  created_at           DateTime             @default(now()) @db.Timestamptz(6)
+  conversation_members conversation_members @relation(fields: [conversation_id, sender_id], references: [conversation_id, user_id], onUpdate: NoAction)
+
+  @@index([conversation_id, created_at])
+  @@index([sender_id])
+}
+
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model post_likes {
+  user_id    Int
+  post_id    Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  posts      posts    @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users    @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@id([user_id, post_id])
+  @@index([post_id])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model posts {
+  id                                                  Int                    @id @default(autoincrement())
+  title                                               String                 @db.VarChar(200)
+  content                                             String
+  user_id                                             Int
+  institution_education_id                            Int
+  created_at                                          DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at                                          DateTime               @default(now()) @db.Timestamptz(6)
+  comments                                            comments[]
+  post_likes                                          post_likes[]
+  users_posts_user_id_institution_education_idTousers users                  @relation("posts_user_id_institution_education_idTousers", fields: [user_id, institution_education_id], references: [id, institution_education_id], onUpdate: NoAction, map: "fk_posts_author_community")
+  institution_educations                              institution_educations @relation(fields: [institution_education_id], references: [id], onUpdate: NoAction)
+  users_posts_user_idTousers                          users                  @relation("posts_user_idTousers", fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([institution_education_id, created_at])
+  @@index([user_id])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model users {
+  id                                                  Int                    @id @default(autoincrement())
+  name                                                String                 @db.VarChar(100)
+  email                                               String                 @unique @db.VarChar(255)
+  password_hash                                       String
+  institution_education_id                            Int
+  created_at                                          DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at                                          DateTime               @default(now()) @db.Timestamptz(6)
+  comment_likes                                       comment_likes[]
+  comments                                            comments[]
+  conversation_members                                conversation_members[]
+  conversations_conversations_user_one_idTousers      conversations[]        @relation("conversations_user_one_idTousers")
+  conversations_conversations_user_two_idTousers      conversations[]        @relation("conversations_user_two_idTousers")
+  post_likes                                          post_likes[]
+  posts_posts_user_id_institution_education_idTousers posts[]                @relation("posts_user_id_institution_education_idTousers")
+  posts_posts_user_idTousers                          posts[]                @relation("posts_user_idTousers")
+  institution_educations                              institution_educations @relation(fields: [institution_education_id], references: [id], onUpdate: NoAction)
+
+  @@unique([id, institution_education_id], map: "uq_users_id_community")
+  @@index([institution_education_id])
+}

@@ -43,3 +43,18 @@ Desktop.ini
 # Local database backups
 *.dump
 *.backup
+
+# Generated Prisma Client
+/backend/generated/prisma/
+
+# Generated Prisma Client
+/backend/generated/prisma/
+/backend/src/generated/prisma/
+
+# AI tooling
+.agents/
+.claude/
+.windsurf/
+AGENTS.md
+CLAUDE.md
+skills-lock.json
