@@ -1,0 +1,45 @@
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Expo and React Native
+.expo/
+.expo-shared/
+android/
+ios/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local database backups
+*.dump
+*.backup
