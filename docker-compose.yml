@@ -1,0 +1,69 @@
+name: campusconnect
+
+services:
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./database/00_create_app_role.sh:/docker-entrypoint-initdb.d/00_create_app_role.sh:ro
+      - ./database/01_create_schema.sql:/docker-entrypoint-initdb.d/01_create_schema.sql:ro
+      - ./database/02_add_constraints.sql:/docker-entrypoint-initdb.d/02_add_constraints.sql:ro
+      - ./database/03_seed_reference_data.sql:/docker-entrypoint-initdb.d/03_seed_reference_data.sql:ro
+      - ./database/04_seed_demo_data.sql:/docker-entrypoint-initdb.d/04_seed_demo_data.sql:ro
+      - ./database/05_configure_permissions.sql:/docker-entrypoint-initdb.d/05_configure_permissions.sql:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: "postgresql://campusconnect_app:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public"
+      JWT_SECRET: ${JWT_SECRET}
+      FRONTEND_URL: http://localhost:5173
+      PORT: 3000
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:5173:80"
+
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
