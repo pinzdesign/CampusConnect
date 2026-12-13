@@ -10,6 +10,7 @@ import { EducationsModule } from './educations/educations.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { PostsModule } from './posts/posts.module.js';
+import { CommentsModule } from './comments/comments.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { PostsModule } from './posts/posts.module.js';
         limit: 100,
       },
     ]),
+    CommentsModule,
   ],
   controllers: [AppController],
   providers: [

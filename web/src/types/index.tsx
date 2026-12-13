@@ -20,4 +20,20 @@ export interface Post {
   institution_education_id: number;
   created_at: string;
   updated_at: string;
+  likes_count: number;
+  liked_by_me: boolean;
+  comments_count: number;
+}
+
+export interface Comment {
+  id: number;
+  content: string;
+  post_id: number;
+  user_id: number;
+  created_at: string;
+  updated_at: string;
+  users: {
+    id: number;
+    name: string;
+  };
 }

@@ -1,7 +1,16 @@
 import { useState } from 'react';
+import {
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+} from 'react-router-dom';
+
 import Login from './components/Login';
 import Feed from './components/Feed';
 import Profile from './components/Profile';
+import PostDetail from './components/PostDetail';
+
 import type { LoginResponse, User } from './types';
 import './App.css';
 
@@ -9,10 +18,17 @@ export default function App() {
   const [session, setSession] =
     useState<LoginResponse | null>(null);
 
+  const navigate = useNavigate();
+
   function handleUserUpdate(user: User) {
     setSession((previous) =>
       previous ? { ...previous, user } : null,
     );
+  }
+
+  function handleLogout() {
+    setSession(null);
+    navigate('/', { replace: true });
   }
 
   if (!session) {
@@ -24,21 +40,45 @@ export default function App() {
       <header className="app-header">
         <h1>CampusConnect</h1>
 
-        <button onClick={() => setSession(null)}>
+        <button onClick={handleLogout}>
           Log out
         </button>
       </header>
 
-      <Profile
-        user={session.user}
-        token={session.access_token}
-        onUpdate={handleUserUpdate}
-      />
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <>
+              <Profile
+                user={session.user}
+                token={session.access_token}
+                onUpdate={handleUserUpdate}
+              />
 
-      <Feed
-        user={session.user}
-        token={session.access_token}
-      />
+              <Feed
+                user={session.user}
+                token={session.access_token}
+              />
+            </>
+          }
+        />
+
+        <Route
+          path="/posts/:id"
+          element={
+            <PostDetail
+              user={session.user}
+              token={session.access_token}
+            />
+          }
+        />
+
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+      </Routes>
     </main>
   );
 }

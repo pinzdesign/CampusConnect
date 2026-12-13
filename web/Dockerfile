@@ -16,6 +16,7 @@ RUN npm run build
 
 # Stage 2: Serve application
 FROM nginx:alpine AS production
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 

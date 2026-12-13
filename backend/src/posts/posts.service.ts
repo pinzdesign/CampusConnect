@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface.js';
+import { QueryPostsDto } from './dto/query-posts.dto.js';
+import type { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class PostsService {
@@ -31,18 +33,95 @@ export class PostsService {
 
   // RETRIEVE COMMUNITY FEED
 
-  async findAll(user: JwtPayload) {
-    return this.prisma.posts.findMany({
-      where: {
-        institution_education_id:
-          user.institution_education_id,
+  async findAll(user: JwtPayload, query: QueryPostsDto) {
+    const search = query.search;
+    const sort = query.sort ?? 'date';
+
+    const where: Prisma.postsWhereInput = {
+      institution_education_id:
+        user.institution_education_id,
+    };
+
+    // SEARCH
+
+    if (search) {
+      where.OR = [
+        {
+          title: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+        {
+          content: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      ];
+    }
+
+    // SORTING
+
+    let orderBy: Prisma.postsOrderByWithRelationInput[];
+
+    switch (sort) {
+      case 'name':
+        orderBy = [
+          { title: 'asc' },
+          { id: 'desc' },
+        ];
+        break;
+
+      case 'popularity':
+        orderBy = [
+          { post_likes: { _count: 'desc' } },
+          { created_at: 'desc' },
+          { id: 'desc' },
+        ];
+        break;
+
+      case 'date':
+      default:
+        orderBy = [
+          { created_at: 'desc' },
+          { id: 'desc' },
+        ];
+        break;
+    }
+
+    // DATABASE QUERY
+
+    const posts = await this.prisma.posts.findMany({
+      where,
+      orderBy,
+      include: {
+        _count: {
+          select: {
+            post_likes: true,
+            comments: true,
+          },
+        },
+        post_likes: {
+          where: {
+            user_id: user.sub,
+          },
+          select: {
+            user_id: true,
+          },
+        },
       },
-      orderBy: [
-        { created_at: 'desc' },
-        { id: 'desc' },
-      ],
       take: 50,
     });
+
+    // FORMAT RESPONSE
+
+    return posts.map(({ _count, post_likes, ...post }) => ({
+      ...post,
+      likes_count: _count.post_likes,
+      comments_count: _count.comments,
+      liked_by_me: post_likes.length > 0,
+    }));
   }
 
   // RETRIEVE INDIVIDUAL POST
@@ -54,13 +133,36 @@ export class PostsService {
         institution_education_id:
           user.institution_education_id,
       },
+      include: {
+        _count: {
+          select: {
+            post_likes: true,
+            comments: true,
+          },
+        },
+        post_likes: {
+          where: {
+            user_id: user.sub,
+          },
+          select: {
+            user_id: true,
+          },
+        },
+      },
     });
 
     if (!post) {
       throw new NotFoundException('Post not found');
     }
 
-    return post;
+    const { _count, post_likes, ...data } = post;
+
+    return {
+      ...data,
+      likes_count: _count.post_likes,
+      comments_count: _count.comments,
+      liked_by_me: post_likes.length > 0,
+    };
   }
 
   // UPDATE POST
@@ -138,6 +240,45 @@ export class PostsService {
     return {
       message: 'Post deleted successfully',
       id,
+    };
+  }
+
+  // LIKE POST
+
+  async like(id: number, user: JwtPayload) {
+    await this.findOne(id, user);
+
+    await this.prisma.post_likes.createMany({
+      data: [
+        {
+          user_id: user.sub,
+          post_id: id,
+        },
+      ],
+      skipDuplicates: true,
+    });
+
+    return {
+      post_id: id,
+      liked_by_me: true,
+    };
+  }
+
+  // UNLIKE POST
+
+  async unlike(id: number, user: JwtPayload) {
+    await this.findOne(id, user);
+
+    await this.prisma.post_likes.deleteMany({
+      where: {
+        user_id: user.sub,
+        post_id: id,
+      },
+    });
+
+    return {
+      post_id: id,
+      liked_by_me: false,
     };
   }
 }

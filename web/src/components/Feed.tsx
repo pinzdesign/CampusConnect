@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Post, User } from '../types';
 import { apiRequest } from '../api/client';
+import { Link, useSearchParams } from 'react-router-dom';
+
+type SortOption = 'date' | 'name' | 'popularity';
 
 interface FeedProps {
   user: User;
@@ -16,13 +19,100 @@ export default function Feed({ user, token }: FeedProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [feedError, setFeedError] = useState('');
+  const [likingId, setLikingId] = useState<number | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get('search') ?? '';
+  const requestedSort = searchParams.get('sort');
+  const sort: SortOption =
+    requestedSort === 'name' ||
+    requestedSort === 'popularity'
+      ? requestedSort
+      : 'date';
+
+  const [debouncedSearch, setDebouncedSearch] =
+    useState(search.trim());
+
+  function setSearch(value: string) {
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+
+        if (value) {
+          params.set('search', value);
+        } else {
+          params.delete('search');
+        }
+
+        return params;
+      },
+      { replace: true },
+    );
+  }
+
+  function setSort(value: SortOption) {
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+
+        params.set('sort', value);
+
+        return params;
+      },
+      { replace: true },
+    );
+  }
+
+  // DEBOUNCE SEARCH INPUT
 
   useEffect(() => {
-    apiRequest<Post[]>('/posts', {}, token)
-      .then(setPosts)
-      .catch((error: Error) => setError(error.message))
-      .finally(() => setLoading(false));
-  }, [token]);
+    const timeout = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+
+    return () => clearTimeout(timeout);
+  }, [search]);
+
+  // RETRIEVE FILTERED AND SORTED POSTS
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const params = new URLSearchParams();
+
+    if (debouncedSearch) {
+      params.set('search', debouncedSearch);
+    }
+
+    params.set('sort', sort);
+
+    setLoading(true);
+    setFeedError('');
+
+    apiRequest<Post[]>(
+      `/posts?${params.toString()}`,
+      { signal: controller.signal },
+      token,
+    )
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setPosts(data);
+        }
+      })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) {
+          setFeedError(error.message);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [token, debouncedSearch, sort, refreshKey]);
 
   function resetForm() {
     setTitle('');
@@ -30,15 +120,19 @@ export default function Feed({ user, token }: FeedProps) {
     setEditingId(null);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
 
     setSaving(true);
     setError('');
 
     try {
-      const post = await apiRequest<Post>(
-        editingId === null ? '/posts' : `/posts/${editingId}`,
+      await apiRequest(
+        editingId === null
+          ? '/posts'
+          : `/posts/${editingId}`,
         {
           method: editingId === null ? 'POST' : 'PATCH',
           body: JSON.stringify({ title, content }),
@@ -46,20 +140,14 @@ export default function Feed({ user, token }: FeedProps) {
         token,
       );
 
-      if (editingId === null) {
-        setPosts((previous) => [post, ...previous]);
-      } else {
-        setPosts((previous) =>
-          previous.map((item) =>
-            item.id === post.id ? post : item,
-          ),
-        );
-      }
-
       resetForm();
+
+      setRefreshKey((previous) => previous + 1);
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : 'Operation failed',
+        error instanceof Error
+          ? error.message
+          : 'Operation failed',
       );
     } finally {
       setSaving(false);
@@ -76,7 +164,11 @@ export default function Feed({ user, token }: FeedProps) {
   }
 
   async function deletePost(id: number) {
-    if (!window.confirm('Are you sure you want to delete this post?')) {
+    if (
+      !window.confirm(
+        'Are you sure you want to delete this post?',
+      )
+    ) {
       return;
     }
 
@@ -90,19 +182,48 @@ export default function Feed({ user, token }: FeedProps) {
         token,
       );
 
-      setPosts((previous) =>
-        previous.filter((post) => post.id !== id),
-      );
-
       if (editingId === id) {
         resetForm();
       }
+
+      setRefreshKey((previous) => previous + 1);
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : 'Deletion failed',
+        error instanceof Error
+          ? error.message
+          : 'Deletion failed',
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function toggleLike(post: Post) {
+    if (likingId !== null) {
+      return;
+    }
+
+    setLikingId(post.id);
+    setError('');
+
+    try {
+      await apiRequest(
+        `/posts/${post.id}/like`,
+        {
+          method: post.liked_by_me ? 'DELETE' : 'PUT',
+        },
+        token,
+      );
+
+      setRefreshKey((previous) => previous + 1);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Like operation failed',
+      );
+    } finally {
+      setLikingId(null);
     }
   }
 
@@ -167,13 +288,65 @@ export default function Feed({ user, token }: FeedProps) {
         <span>{posts.length} posts loaded</span>
       </div>
 
+      <div className="panel feed-filters">
+        <div className="filter-field search-field">
+          <label htmlFor="post-search">Search</label>
+
+          <input
+            id="post-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search posts..."
+            maxLength={200}
+          />
+        </div>
+
+        <div className="filter-field">
+          <label htmlFor="post-sort">Sort by</label>
+
+          <select
+            id="post-sort"
+            value={sort}
+            onChange={(e) =>
+              setSort(e.target.value as SortOption)
+            }
+          >
+            <option value="date">Date</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="popularity">Popularity</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => {
+            setSearchParams({}, { replace: true });
+            setDebouncedSearch('');
+          }}
+        >
+          Reset filters
+        </button>
+      </div>
+
       {loading && <p>Loading posts...</p>}
 
-      {!loading && !error && posts.length === 0 && (
-        <p>No posts in your community yet.</p>
+      {feedError && (
+        <p className="error" role="alert">
+          {feedError}
+        </p>
       )}
 
-      {posts.map((post) => (
+      {!loading && !feedError && posts.length === 0 && (
+        <p>
+          {debouncedSearch
+            ? 'No posts match your search.'
+            : 'No posts in your community yet.'}
+        </p>
+      )}
+
+      {!loading && !feedError && posts.map((post) => (
         <article className="panel post-card" key={post.id}>
           <div className="post-meta">
             <strong>
@@ -187,8 +360,52 @@ export default function Feed({ user, token }: FeedProps) {
             </span>
           </div>
 
-          <h3>{post.title}</h3>
+          <h3>
+            <Link
+              to={`/posts/${post.id}`}
+              state={{
+                from: `/?${searchParams.toString()}`,
+              }}
+              className="post-title-link"
+            >
+              {post.title}
+            </Link>
+          </h3>
           <p className="post-content">{post.content}</p>
+
+          <div className="post-stats">
+            <button
+              type="button"
+              className={`like-button ${
+                post.liked_by_me ? 'liked' : ''
+              }`}
+              onClick={() => toggleLike(post)}
+              disabled={likingId !== null || saving}
+              aria-pressed={post.liked_by_me}
+            >
+              {post.liked_by_me ? '♥' : '♡'}{' '}
+              {post.liked_by_me ? 'Liked' : 'Like'}
+            </button>
+
+            <span>
+              {post.likes_count}{' '}
+              {post.likes_count === 1 ? 'like' : 'likes'}
+            </span>
+
+            <Link
+              to={`/posts/${post.id}`}
+              state={{
+                from: `/?${searchParams.toString()}`,
+              }}
+              className="comment-link"
+            >
+              {post.comments_count}{' '}
+              {post.comments_count === 1
+                ? 'comment'
+                : 'comments'}
+            </Link>
+
+          </div>
 
           {post.user_id === user.id && (
             <div className="button-group">
