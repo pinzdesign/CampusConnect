@@ -18,6 +18,13 @@ export class UsersController {
     private readonly usersService: UsersService,
   ) {}
 
+  @Get('community')
+  findCommunityUsers(
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.usersService.findCommunityUsers(user);
+  }
+
   @Get('me')
   findMe(@CurrentUser() user: JwtPayload) {
     return this.usersService.findById(user.sub);

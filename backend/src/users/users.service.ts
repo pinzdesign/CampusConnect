@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface.js';
 
 @Injectable()
 export class UsersService {
@@ -116,5 +117,27 @@ export class UsersService {
 
       throw error;
     }
+  }
+
+  // RETRIEVE STUDENTS IN THE SAME COMMUNITY
+
+  async findCommunityUsers(user: JwtPayload) {
+    return this.prisma.users.findMany({
+      where: {
+        institution_education_id:
+          user.institution_education_id,
+        id: {
+          not: user.sub,
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+      orderBy: [
+        { name: 'asc' },
+        { id: 'asc' },
+      ],
+    });
   }
 }

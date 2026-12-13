@@ -39,4 +39,17 @@ GRANT USAGE ON SEQUENCE
     comments_id_seq
 TO campusconnect_app;
 
+-- Private conversations and messages
+GRANT SELECT, INSERT ON
+    conversations,
+    conversation_members,
+    messages
+TO campusconnect_app;
+
+-- Identity sequences required by messaging
+GRANT USAGE ON SEQUENCE
+    conversations_id_seq,
+    messages_id_seq
+TO campusconnect_app;
+
 COMMIT;

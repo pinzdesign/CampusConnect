@@ -10,6 +10,7 @@ import Login from './components/Login';
 import Feed from './components/Feed';
 import Profile from './components/Profile';
 import PostDetail from './components/PostDetail';
+import Conversations from './components/Conversations';
 
 import type { LoginResponse, User } from './types';
 import './App.css';
@@ -45,40 +46,49 @@ export default function App() {
         </button>
       </header>
 
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <>
-              <Profile
-                user={session.user}
-                token={session.access_token}
-                onUpdate={handleUserUpdate}
-              />
+      <div className="app-layout">
+        <div className="main-column">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <>
+                  <Profile
+                    user={session.user}
+                    token={session.access_token}
+                    onUpdate={handleUserUpdate}
+                  />
 
-              <Feed
-                user={session.user}
-                token={session.access_token}
-              />
-            </>
-          }
-        />
-
-        <Route
-          path="/posts/:id"
-          element={
-            <PostDetail
-              user={session.user}
-              token={session.access_token}
+                  <Feed
+                    user={session.user}
+                    token={session.access_token}
+                  />
+                </>
+              }
             />
-          }
-        />
 
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
+            <Route
+              path="/posts/:id"
+              element={
+                <PostDetail
+                  user={session.user}
+                  token={session.access_token}
+                />
+              }
+            />
+
+            <Route
+              path="*"
+              element={<Navigate to="/" replace />}
+            />
+          </Routes>
+        </div>
+
+        <Conversations
+          user={session.user}
+          token={session.access_token}
         />
-      </Routes>
+      </div>
     </main>
   );
 }
