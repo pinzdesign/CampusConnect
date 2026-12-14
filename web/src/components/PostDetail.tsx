@@ -243,11 +243,8 @@ export default function PostDetail({
 
           <article className="panel post-card">
             <div className="post-meta">
-              <strong>
-                {post.user_id === user.id
-                  ? user.name
-                  : `Student #${post.user_id}`}
-              </strong>
+              
+              <strong>{post.users.name}</strong>
 
               <span>
                 {new Date(

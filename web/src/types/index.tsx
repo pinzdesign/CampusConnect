@@ -23,6 +23,11 @@ export interface Post {
   likes_count: number;
   liked_by_me: boolean;
   comments_count: number;
+
+  users: {
+    id: number;
+    name: string;
+  };
 }
 
 export interface Comment {
@@ -57,4 +62,24 @@ export interface Message {
   sender_id: number;
   content: string;
   created_at: string;
+}
+
+export interface Institution {
+  id: number;
+  name: string;
+}
+
+export interface InstitutionEducation {
+  id: number;
+  educations: {
+    id: number;
+    name: string;
+  };
+}
+
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+  institution_education_id: number;
 }

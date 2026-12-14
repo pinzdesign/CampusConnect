@@ -349,11 +349,8 @@ export default function Feed({ user, token }: FeedProps) {
       {!loading && !feedError && posts.map((post) => (
         <article className="panel post-card" key={post.id}>
           <div className="post-meta">
-            <strong>
-              {post.user_id === user.id
-                ? user.name
-                : `Student #${post.user_id}`}
-            </strong>
+            
+            <strong>{post.users.name}</strong>
 
             <span>
               {new Date(post.created_at).toLocaleString()}

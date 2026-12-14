@@ -475,15 +475,6 @@ export default function Conversations({
               selectConversation(conversation.id)
             }
           >
-            <span className="conversation-avatar">
-              {(conversation.other_user?.name ?? '?')
-                .split(' ')
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0])
-                .join('')
-                .toUpperCase()}
-            </span>
 
             <span className="conversation-name">
               {conversation.other_user?.name ??

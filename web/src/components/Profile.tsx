@@ -64,24 +64,30 @@ export default function Profile({
 
   return (
     <section className="panel profile-summary">
-      <h2>Welcome, {user.name}!</h2>
+      <div className="profile-header">
 
-      <p>{user.email}</p>
+        <div className="profile-info">
+          <h2>Welcome, {user.name}!</h2>
 
-      <span>
-        Community #{user.institution_education_id}
-      </span>
+          <p>{user.email}</p>
 
-      {!editing && (
-        <div className="profile-actions">
-          <button
-            className="secondary-button"
-            onClick={startEditing}
-          >
-            Edit profile
-          </button>
+          <span className="community-tag">
+            Community #{user.institution_education_id}
+          </span>
         </div>
-      )}
+
+        {!editing && (
+          <div className="profile-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={startEditing}
+            >
+              Edit profile
+            </button>
+          </div>
+        )}
+      </div>
 
       {editing && (
         <form
@@ -131,11 +137,15 @@ export default function Profile({
       )}
 
       {error && (
-        <p className="error" role="alert">{error}</p>
+        <p className="error" role="alert">
+          {error}
+        </p>
       )}
 
       {success && (
-        <p className="success" role="status">{success}</p>
+        <p className="success" role="status">
+          {success}
+        </p>
       )}
     </section>
   );

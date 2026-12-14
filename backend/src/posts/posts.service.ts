@@ -96,6 +96,12 @@ export class PostsService {
       where,
       orderBy,
       include: {
+        users_posts_user_idTousers: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         _count: {
           select: {
             post_likes: true,
@@ -116,12 +122,20 @@ export class PostsService {
 
     // FORMAT RESPONSE
 
-    return posts.map(({ _count, post_likes, ...post }) => ({
-      ...post,
-      likes_count: _count.post_likes,
-      comments_count: _count.comments,
-      liked_by_me: post_likes.length > 0,
-    }));
+    return posts.map(
+      ({
+        _count,
+        post_likes,
+        users_posts_user_idTousers,
+        ...post
+      }) => ({
+        ...post,
+        users: users_posts_user_idTousers,
+        likes_count: _count.post_likes,
+        comments_count: _count.comments,
+        liked_by_me: post_likes.length > 0,
+      }),
+    );
   }
 
   // RETRIEVE INDIVIDUAL POST
@@ -134,6 +148,12 @@ export class PostsService {
           user.institution_education_id,
       },
       include: {
+        users_posts_user_idTousers: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         _count: {
           select: {
             post_likes: true,
@@ -155,10 +175,16 @@ export class PostsService {
       throw new NotFoundException('Post not found');
     }
 
-    const { _count, post_likes, ...data } = post;
+    const {
+      _count,
+      post_likes,
+      users_posts_user_idTousers,
+      ...data
+    } = post;
 
     return {
       ...data,
+      users: users_posts_user_idTousers,
       likes_count: _count.post_likes,
       comments_count: _count.comments,
       liked_by_me: post_likes.length > 0,
