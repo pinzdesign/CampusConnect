@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import FeedScreen from '../screens/FeedScreen';
 import { colors } from '../theme/colors';
 import type { LoginResponse } from '../types';
+import ConversationsScreen from '../screens/ConversationsScreen';
 
 interface Props {
   session: LoginResponse;
@@ -52,15 +53,10 @@ export default function AppLayout({
         )}
 
         {activeTab === 'messages' && (
-          <View style={styles.placeholder}>
-            <Text style={styles.heading}>
-              Messages
-            </Text>
-
-            <Text style={styles.detail}>
-              Messaging is coming soon.
-            </Text>
-          </View>
+          <ConversationsScreen
+            token={session.access_token}
+            userId={session.user.id}
+          />
         )}
 
         {activeTab === 'profile' && (
